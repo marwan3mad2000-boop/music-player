@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wave — Music Player UI</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+body{min-height:100vh;background:linear-gradient(160deg,#1e1b4b,#312e81 60%,#4c1d95);display:flex;justify-content:center;align-items:center;padding:20px;color:#ede9fe}
+.player{width:100%;max-width:400px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:28px;padding:32px;backdrop-filter:blur(14px);box-shadow:0 30px 60px rgba(0,0,0,.4)}
+.art{width:200px;height:200px;margin:0 auto 24px;border-radius:24px;display:flex;align-items:center;justify-content:center;font-size:4.5rem;box-shadow:0 16px 40px rgba(0,0,0,.45);transition:transform .4s}
+.playing .art{animation:bob 2.4s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-8px) scale(1.02)}}
+.title{text-align:center;font-size:1.25rem;font-weight:800}
+.artist{text-align:center;color:#c4b5fd;font-size:.9rem;margin:4px 0 20px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:44px;justify-content:center;margin-bottom:20px}
+.bar{width:5px;background:#a78bfa;border-radius:3px;height:8px;transition:height .1s}
+.playing .bar{animation:dance .8s ease-in-out infinite alternate}
+.playing .bar:nth-child(2n){animation-duration:.6s}
+.playing .bar:nth-child(3n){animation-duration:1s}
+@keyframes dance{from{height:6px}to{height:42px}}
+.progress{height:6px;background:rgba(255,255,255,.15);border-radius:3px;cursor:pointer;margin-bottom:8px}
+.progress div{height:100%;width:0;background:linear-gradient(90deg,#a78bfa,#f472b6);border-radius:3px}
+.times{display:flex;justify-content:space-between;font-size:.72rem;color:#c4b5fd;margin-bottom:20px}
+.controls{display:flex;justify-content:center;align-items:center;gap:22px}
+.controls button{border:none;background:transparent;color:#ede9fe;font-size:1.6rem;cursor:pointer;transition:transform .15s}
+.controls button:hover{transform:scale(1.15)}
+.controls .play{width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#a78bfa,#f472b6);display:flex;align-items:center;justify-content:center;font-size:1.5rem;box-shadow:0 10px 26px rgba(168,85,247,.5)}
+.playlist{margin-top:22px;border-top:1px solid rgba(255,255,255,.1);padding-top:14px;max-height:180px;overflow-y:auto}
+.track{display:flex;align-items:center;gap:12px;padding:9px 10px;border-radius:11px;cursor:pointer;font-size:.88rem}
+.track:hover{background:rgba(255,255,255,.07)}
+.track.on{background:rgba(168,85,247,.25)}
+.track .n{width:22px;color:#a78bfa;font-weight:700;font-size:.78rem}
+.track .dur{margin-left:auto;color:#c4b5fd;font-size:.75rem}
+</style>
+</head>
+<body>
+<div class="player" id="player">
+<div class="art" id="art">🎧</div>
+<div class="title" id="title">Midnight Drive</div>
+<div class="artist" id="artist">Synthwave Collective</div>
+<div class="bars" id="bars"></div>
+<div class="progress" onclick="seek(event)"><div id="prog"></div></div>
+<div class="times"><span id="cur">0:00</span><span id="dur">3:24</span></div>
+<div class="controls">
+<button onclick="prev()">⏮</button>
+<button class="play" id="playBtn" onclick="toggle()">▶</button>
+<button onclick="next()">⏭</button>
+</div>
+<div class="playlist" id="list"></div>
+</div>
+<script>
+const TRACKS=[
+{t:'Midnight Drive',a:'Synthwave Collective',d:204,i:'🎧',g:['#6366f1','#a855f7']},
+{t:'Desert Rose',a:'Amara',d:187,i:'🌹',g:['#f43f5e','#fb923c']},
+{t:'Neon Cairo',a:'DJ Khalifa',d:226,i:'🌃',g:['#06b6d4','#3b82f6']},
+{t:'Lo-Fi Study',a:'Chill Beats Co',d:195,i:'📚',g:['#84cc16','#14b8a6']},
+{t:'Thunder',a:'Storm Riders',d:178,i:'⛈️',g:['#f59e0b','#ef4444']}];
+let idx=0,playing=false,pos=0,timer=null;
+const bars=document.getElementById('bars');
+for(let i=0;i<24;i++){const b=document.createElement('div');b.className='bar';bars.appendChild(b)}
+function fmt(s){return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
+function load(i){
+idx=(i+TRACKS.length)%TRACKS.length;pos=0;
+const t=TRACKS[idx];
+document.getElementById('title').textContent=t.t;
+document.getElementById('artist').textContent=t.a;
+document.getElementById('art').textContent=t.i;
+document.getElementById('art').style.background=`linear-gradient(135deg,${t.g[0]},${t.g[1]})`;
+document.getElementById('dur').textContent=fmt(t.d);
+document.querySelectorAll('.track').forEach((e,n)=>e.classList.toggle('on',n===idx));
+draw();
+}
+function draw(){
+document.getElementById('prog').style.width=(pos/TRACKS[idx].d*100)+'%';
+document.getElementById('cur').textContent=fmt(pos);
+}
+function toggle(){
+playing=!playing;
+document.getElementById('playBtn').textContent=playing?'⏸':'▶';
+document.getElementById('player').classList.toggle('playing',playing);
+if(playing)timer=setInterval(()=>{pos+=1;if(pos>=TRACKS[idx].d){next()}else draw()},1000);
+else clearInterval(timer);
+}
+function next(){load(idx+1);if(playing){clearInterval(timer);timer=setInterval(()=>{pos+=1;if(pos>=TRACKS[idx].d)next();else draw()},1000)}}
+function prev(){load(idx-1)}
+function seek(e){
+const r=e.currentTarget.getBoundingClientRect();
+pos=Math.round((e.clientX-r.left)/r.width*TRACKS[idx].d);draw();
+}
+function list(){
+document.getElementById('list').innerHTML=TRACKS.map((t,i)=>`<div class="track" onclick="load(${i})"><span class="n">${i+1}</span><span>${t.t} — ${t.a}</span><span class="dur">${fmt(t.d)}</span></div>`).join('');
+}
+list();load(0);
+</script>
+</body>
+</html>
